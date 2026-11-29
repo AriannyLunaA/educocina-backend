@@ -1,0 +1,36 @@
+services:
+  mysql-productos:
+    image: mysql:8.0
+    container_name: educocina-mysql-productos
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: educocina_productos
+    ports:
+      - "3309:3306"
+    volumes:
+      - mysql_productos_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ms-productos:
+    build: .
+    container_name: educocina-ms-productos
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql-productos:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_URL: jdbc:mysql://mysql-productos:3306/educocina_productos?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      DB_USER: root
+      DB_PASS: root123
+      MS_USUARIOS_URL: http://host.docker.internal:8081
+      MS_CURSOS_URL: http://host.docker.internal:8082
+
+volumes:
+  mysql_productos_data:
