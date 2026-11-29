@@ -1,0 +1,35 @@
+services:
+  mysql-cursos:
+    image: mysql:8.0
+    container_name: educocina-mysql-cursos
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: educocina_cursos
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_cursos_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ms-cursos:
+    build: .
+    container_name: educocina-ms-cursos
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql-cursos:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_URL: jdbc:mysql://mysql-cursos:3306/educocina_cursos?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      DB_USER: root
+      DB_PASS: root123
+      MS_USUARIOS_URL: http://host.docker.internal:8081
+
+volumes:
+  mysql_cursos_data:
