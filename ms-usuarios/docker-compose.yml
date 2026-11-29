@@ -1,0 +1,32 @@
+services:
+  mysql-usuarios:
+    image: mysql:8.0
+    container_name: educocina-mysql-usuarios
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: educocina_usuarios
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_usuarios_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ms-usuarios:
+    build: .
+    container_name: educocina-ms-usuarios
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql-usuarios:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql-usuarios:3306/educocina_usuarios?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      DB_USER: root
+      DB_PASS: root123
+
+volumes:
+  mysql_usuarios_data:
